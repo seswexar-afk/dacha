@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ДАЧА — Сайт знакомств</title>
+    <style>
+        :root {
+            --primary-color: #7047eb;
+            --bg-color: #f3f5f9;
+            --text-dark: #232323;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            display: flex;
+        }
+
+        /* Боковая панель */
+        .sidebar {
+            width: 280px;
+            background: white;
+            height: 100vh;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            position: fixed;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .nav-item {
+            padding: 12px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background: #f0edfe;
+            color: var(--primary-color);
+        }
+
+        /* Основной контент */
+        .main-content {
+            margin-left: 320px;
+            padding: 40px;
+            width: 100%;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+        }
+
+        /* Карточка анкеты */
+        .card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .photo-placeholder {
+            width: 100%;
+            height: 300px;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .card-info {
+            padding: 15px;
+        }
+
+        .card-info h3 {
+            margin: 0;
+            font-size: 20px;
+            color: var(--text-dark);
+        }
+
+        .card-info p {
+            margin: 5px 0 0;
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Админка */
+        .admin-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: auto;
+            font-weight: bold;
+        }
+
+        #admin-panel, #login-form {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.2);
+            border-radius: 16px;
+            z-index: 100;
+            width: 350px;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 99;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .close-btn {
+            background: #eee;
+            border: none;
+            padding: 10px;
+            width: 100%;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="logo">ДАЧА</div>
+    <div class="nav-item">Знакомства</div>
+    <div class="nav-item">Сообщения</div>
+    <div class="nav-item">Лайки</div>
+    <button class="admin-btn" onclick="showLogin()">Личный кабинет</button>
+</div>
+
+<div class="main-content">
+    <div class="profile-grid" id="profile-grid">
+        </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+<div id="login-form">
+    <h3>Вход владельца</h3>
+    <input type="text" id="login" placeholder="Логин">
+    <input type="password" id="pass" placeholder="Пароль">
+    <button class="admin-btn" style="width:100%" onclick="login()">Войти</button>
+</div>
+
+<div id="admin-panel">
+    <h3>Редактировать анкету</h3>
+    <select id="edit-select" onchange="loadProfileData()">
+        <option value="0">Кирилл</option>
+        <option value="1">Поля</option>
+        <option value="2">Алина</option>
+        <option value="3">Арина</option>
+    </select>
+    <input type="text" id="edit-name" placeholder="Имя">
+    <input type="number" id="edit-age" placeholder="Возраст">
+    <textarea id="edit-bio" placeholder="Текст анкеты"></textarea>
+    <input type="text" id="edit-photo" placeholder="Ссылка на фото (URL)">
+    <button class="admin-btn" style="width:100%; margin-bottom:10px" onclick="saveChanges()">Сохранить</button>
+    <button class="close-btn" onclick="closeAll()">Выйти</button>
+</div>
+
+<script>
+    // Исходные данные
+    let users = [
+        { name: "Кирилл", age: 21, bio: "Люблю отдых на природе", photo: "" },
+        { name: "Поля", age: 18, bio: "Ищу компанию для прогулок", photo: "" },
+        { name: "Алина", age: 18, bio: "Студентка, люблю музыку", photo: "" },
+        { name: "Арина", age: 18, bio: "Мечтаю о путешествиях", photo: "" }
+    ];
+
+    // Отрисовка анкет
+    function renderProfiles() {
+        const grid = document.getElementById('profile-grid');
+        grid.innerHTML = '';
+        users.forEach(user => {
+            const photoHtml = user.photo ? 
+                `<img src="${user.photo}" style="width:100%; height:300px; object-fit:cover;">` : 
+                `<div class="photo-placeholder">Фото не добавлено</div>`;
+            
+            grid.innerHTML += `
+                <div class="card">
+                    ${photoHtml}
+                    <div class="card-info">
+                        <h3>${user.name}, ${user.age}</h3>
+                        <p>${user.bio}</p>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // Логика окон
+    function showLogin() {
+        document.getElementById('overlay').style.display = 'block';
+        document.getElementById('login-form').style.display = 'block';
+    }
+
+    function closeAll() {
+        document.getElementById('overlay').style.display = 'none';
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('admin-panel').style.display = 'none';
+    }
+
+    function login() {
+        const l = document.getElementById('login').value;
+        const p = document.getElementById('pass').value;
+        if(l === '11' && p === '11') {
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('admin-panel').style.display = 'block';
+            loadProfileData();
+        } else {
+            alert('Неверный логин или пароль!');
+        }
+    }
+
+    // Редактирование
+    function loadProfileData() {
+        const idx = document.getElementById('edit-select').value;
+        const user = users[idx];
+        document.getElementById('edit-name').value = user.name;
+        document.getElementById('edit-age').value = user.age;
+        document.getElementById('edit-bio').value = user.bio;
+        document.getElementById('edit-photo').value = user.photo;
+    }
+
+    function saveChanges() {
+        const idx = document.getElementById('edit-select').value;
+        users[idx].name = document.getElementById('edit-name').value;
+        users[idx].age = document.getElementById('edit-age').value;
+        users[idx].bio = document.getElementById('edit-bio').value;
+        users[idx].photo = document.getElementById('edit-photo').value;
+        
+        renderProfiles();
+        alert('Данные обновлены!');
+    }
+
+    // Инициализация
+    renderProfiles();
+</script>
+
+</body>
+</html>
